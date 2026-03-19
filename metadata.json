@@ -1,0 +1,5 @@
+{
+  "name": "MechanicAI",
+  "description": "The ultimate AI assistant for professional mechanics. Access repair manuals, find parts, and diagnose vehicle issues with advanced AI.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"]
+}
