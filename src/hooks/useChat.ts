@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { collection, query, where, orderBy, onSnapshot, addDoc, serverTimestamp, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, setDoc, serverTimestamp, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { ChatSession, ChatMessage } from '../types';
 
@@ -57,14 +57,17 @@ export function useChat(userId: string | undefined) {
   const createChat = async (title: string = 'New Repair Session') => {
     if (!userId) return null;
     try {
-      const docRef = await addDoc(collection(db, 'chats'), {
+      const docRef = doc(collection(db, 'chats'));
+      const id = docRef.id;
+      await setDoc(docRef, {
+        id,
         userId,
         title,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      setCurrentChatId(docRef.id);
-      return docRef.id;
+      setCurrentChatId(id);
+      return id;
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'chats');
       return null;
@@ -73,12 +76,24 @@ export function useChat(userId: string | undefined) {
 
   const addMessage = async (chatId: string, role: 'user' | 'model', content: string, metadata?: any) => {
     try {
-      await addDoc(collection(db, 'chats', chatId, 'messages'), {
+      const docRef = doc(collection(db, 'chats', chatId, 'messages'));
+      const id = docRef.id;
+      
+      // Sanitize metadata to remove undefined values
+      let sanitizedMetadata = metadata || null;
+      if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+        sanitizedMetadata = Object.fromEntries(
+          Object.entries(metadata).filter(([_, v]) => v !== undefined)
+        );
+      }
+
+      await setDoc(docRef, {
+        id,
         chatId,
         role,
         content,
         createdAt: serverTimestamp(),
-        metadata: metadata || null,
+        metadata: sanitizedMetadata,
       });
       await updateDoc(doc(db, 'chats', chatId), {
         updatedAt: serverTimestamp(),

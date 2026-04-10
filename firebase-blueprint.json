@@ -9,9 +9,49 @@
         "email": { "type": "string", "format": "email", "description": "User's email address" },
         "displayName": { "type": "string", "description": "User's full name" },
         "photoURL": { "type": "string", "format": "uri", "description": "User's profile picture URL" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "When the user account was created" }
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user account was created" },
+        "vehicles": {
+          "type": "array",
+          "items": { "$ref": "Vehicle" },
+          "description": "List of vehicles saved to the user's account"
+        },
+        "bookmarks": {
+          "type": "array",
+          "items": { "$ref": "Bookmark" },
+          "description": "List of bookmarked manual sections"
+        }
       },
       "required": ["uid", "email"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A bookmarked manual section",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the bookmark" },
+        "vehicleId": { "type": "string", "description": "The vehicle this bookmark is for" },
+        "manualId": { "type": "string", "description": "The manual this bookmark is from" },
+        "sectionId": { "type": "string", "description": "The specific section bookmarked" },
+        "title": { "type": "string", "description": "Title of the bookmarked section" },
+        "vehicleName": { "type": "string", "description": "Display name of the vehicle" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the bookmark was created" }
+      },
+      "required": ["id", "vehicleId", "manualId", "sectionId", "title", "vehicleName", "createdAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A vehicle saved to a user's account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the vehicle" },
+        "make": { "type": "string", "description": "Vehicle manufacturer" },
+        "model": { "type": "string", "description": "Vehicle model" },
+        "year": { "type": "integer", "description": "Vehicle manufacturing year" },
+        "engine": { "type": "string", "description": "Engine details" },
+        "vin": { "type": "string", "description": "Vehicle Identification Number" },
+        "nickname": { "type": "string", "description": "User-defined nickname for the vehicle" }
+      },
+      "required": ["id", "make", "model", "year"]
     },
     "Chat": {
       "title": "Chat",
@@ -39,6 +79,29 @@
         "metadata": { "type": "object", "description": "Optional metadata for the message (e.g., search results, grounding info)" }
       },
       "required": ["id", "chatId", "role", "content", "createdAt"]
+    },
+    "Manual": {
+      "title": "Manual",
+      "description": "A comprehensive repair manual for a specific vehicle",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the manual" },
+        "make": { "type": "string", "description": "Vehicle manufacturer" },
+        "model": { "type": "string", "description": "Vehicle model" },
+        "year": { "type": "integer", "description": "Vehicle manufacturing year" },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "make", "model", "year", "sections"]
     }
   },
   "firestore": {
@@ -53,6 +116,10 @@
     "/chats/{chatId}/messages/{messageId}": {
       "schema": "Message",
       "description": "Messages within a chat session"
+    },
+    "/manuals/{manualId}": {
+      "schema": "Manual",
+      "description": "Global repository of repair manuals"
     }
   }
 }

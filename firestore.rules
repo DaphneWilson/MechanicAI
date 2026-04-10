@@ -96,6 +96,16 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
+    function isValidManual(data) {
+      return hasRequiredFields(['id', 'make', 'model', 'year', 'sections', 'createdAt']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.make is string && data.make.size() > 0 &&
+             data.model is string && data.model.size() > 0 &&
+             data.year is number && data.year > 1900 && data.year < 2100 &&
+             data.sections is list && data.sections.size() > 0 &&
+             data.createdAt is timestamp;
+    }
+
     // ===============================================================
     // Match Rules
     // ===============================================================
@@ -124,6 +134,12 @@ service cloud.firestore {
         allow update: if false; // Messages are immutable for now
         allow delete: if isOwner(get(/databases/$(database)/documents/chats/$(chatId)).data.userId) || isAdmin();
       }
+    }
+
+    match /manuals/{manualId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidManual(request.resource.data);
+      allow update, delete: if isAdmin();
     }
 
     // Default deny

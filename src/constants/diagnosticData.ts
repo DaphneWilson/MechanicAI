@@ -359,5 +359,171 @@ export const DIAGNOSTIC_TREES: Record<string, DiagnosticTree> = {
         ]
       }
     }
+  },
+  "transmission-issues": {
+    id: "transmission-issues",
+    title: "Transmission Problems",
+    description: "Diagnostic path for slipping, harsh shifting, or fluid leaks.",
+    startNodeId: "symptom-type",
+    nodes: {
+      "symptom-type": {
+        id: "symptom-type",
+        question: "What is the primary transmission symptom?",
+        options: [
+          { label: "Slipping or high RPM between gears", nextId: "fluid-check" },
+          { label: "Harsh or delayed shifting", nextId: "solenoid-check" },
+          { label: "Visible red fluid leak", nextId: "leak-location" }
+        ]
+      },
+      "fluid-check": {
+        id: "fluid-check",
+        question: "Check the transmission fluid level and color. What do you see?",
+        options: [
+          { 
+            label: "Low fluid level", 
+            result: {
+              cause: "Transmission Fluid Leak",
+              procedure: "Top up with the correct ATF. Inspect pan gasket, cooler lines, and seals for leaks.",
+              searchQuery: "transmission fluid leak diagnostic service manual"
+            }
+          },
+          { 
+            label: "Dark/Burnt smelling fluid", 
+            result: {
+              cause: "Internal Clutch Wear or Overheating",
+              procedure: "Perform a fluid and filter change. If slipping persists, internal repair or replacement is likely needed.",
+              searchQuery: "transmission fluid flush and filter change manual"
+            }
+          }
+        ]
+      },
+      "solenoid-check": {
+        id: "solenoid-check",
+        question: "Does the check engine or transmission light come on during the shift?",
+        options: [
+          { 
+            label: "Yes, light is on", 
+            result: {
+              cause: "Faulty Shift Solenoid or Speed Sensor",
+              procedure: "Scan for codes (P0700 series). Test shift solenoids for resistance and operation.",
+              searchQuery: "transmission shift solenoid diagnostic service manual"
+            }
+          },
+          { 
+            label: "No light, just harsh shifts", 
+            result: {
+              cause: "Dirty Fluid or Accumulator Issue",
+              procedure: "Check fluid condition. Consider a transmission software update (reflash) if applicable to your vehicle.",
+              searchQuery: "transmission harsh shift diagnostic manual"
+            }
+          }
+        ]
+      },
+      "leak-location": {
+        id: "leak-location",
+        question: "Where is the leak coming from?",
+        options: [
+          { 
+            label: "Front of transmission (near engine)", 
+            result: {
+              cause: "Torque Converter Seal or Pump Seal",
+              procedure: "Requires transmission removal to replace the front pump seal. Inspect torque converter hub for wear.",
+              searchQuery: "transmission front pump seal replacement manual"
+            }
+          },
+          { 
+            label: "Rear of transmission (near driveshaft)", 
+            result: {
+              cause: "Extension Housing / Output Shaft Seal",
+              procedure: "Remove driveshaft and replace the output shaft seal. Inspect yoke for grooving.",
+              searchQuery: "transmission output shaft seal replacement manual"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "suspension-steering": {
+    id: "suspension-steering",
+    title: "Suspension & Steering",
+    description: "Diagnostic path for clunks, vibrations, or pulling.",
+    startNodeId: "issue-type",
+    nodes: {
+      "issue-type": {
+        id: "issue-type",
+        question: "What is the main handling or noise issue?",
+        options: [
+          { label: "Clunking noise over bumps", nextId: "clunk-check" },
+          { label: "Vibration in steering wheel at speed", nextId: "vibration-check" },
+          { label: "Vehicle pulls to one side", nextId: "pull-check" }
+        ]
+      },
+      "clunk-check": {
+        id: "clunk-check",
+        question: "Where does the clunk seem to originate?",
+        options: [
+          { 
+            label: "Front suspension area", 
+            result: {
+              cause: "Worn Ball Joints, Control Arm Bushings, or Struts",
+              procedure: "Perform a 'shake test' on the front wheels. Inspect bushings for tears and struts for oil leaks.",
+              searchQuery: "front suspension component inspection service manual"
+            }
+          },
+          { 
+            label: "Sharp rattle over small bumps", 
+            result: {
+              cause: "Sway Bar Links or Bushings",
+              procedure: "Disconnect sway bar links and test drive. If noise stops, replace links and inspect bushings.",
+              searchQuery: "sway bar link replacement service manual"
+            }
+          }
+        ]
+      },
+      "vibration-check": {
+        id: "vibration-check",
+        question: "Does the vibration change when you apply the brakes?",
+        options: [
+          { 
+            label: "Yes, worse when braking", 
+            result: {
+              cause: "Warped Brake Rotors",
+              procedure: "Refer to Brake Noise & Vibration diagnostic path. Inspect front rotors for runout.",
+              searchQuery: "brake rotor runout diagnostic manual"
+            }
+          },
+          { 
+            label: "No, constant at certain speeds", 
+            result: {
+              cause: "Wheel Imbalance or Flat-Spotted Tire",
+              procedure: "Balance the wheels. Inspect tires for uneven wear or internal belt separation.",
+              searchQuery: "wheel balancing and tire inspection service manual"
+            }
+          }
+        ]
+      },
+      "pull-check": {
+        id: "pull-check",
+        question: "Is the steering wheel centered when the car pulls?",
+        options: [
+          { 
+            label: "Wheel is centered, car drifts", 
+            result: {
+              cause: "Uneven Tire Pressure or Radial Pull",
+              procedure: "Check and adjust all tire pressures. Swap front tires left-to-right to see if pull changes direction.",
+              searchQuery: "tire radial pull diagnostic procedure"
+            }
+          },
+          { 
+            label: "Wheel is crooked, car pulls", 
+            result: {
+              cause: "Wheel Alignment Out of Spec",
+              procedure: "Perform a 4-wheel alignment. Inspect for bent suspension components if alignment cannot be set.",
+              searchQuery: "wheel alignment specifications and adjustment manual"
+            }
+          }
+        ]
+      }
+    }
   }
 };

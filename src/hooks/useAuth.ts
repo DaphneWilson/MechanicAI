@@ -9,6 +9,8 @@ export function useAuth() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
@@ -41,10 +43,20 @@ export function useAuth() {
   }, []);
 
   const login = async () => {
+    if (isLoggingIn) return;
+    setIsLoggingIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error('Login error:', error);
+    } catch (error: any) {
+      if (error.code === 'auth/cancelled-popup-request') {
+        console.log('Login request was cancelled by a newer request.');
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        console.log('Login popup was closed by the user.');
+      } else {
+        console.error('Login error:', error);
+      }
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -56,5 +68,21 @@ export function useAuth() {
     }
   };
 
-  return { user, profile, loading, login, logout };
+  const updateProfile = async (updates: Partial<UserProfile>) => {
+    if (!user) return;
+    try {
+      // Remove undefined values as Firestore doesn't support them
+      const sanitizedUpdates = Object.fromEntries(
+        Object.entries(updates).filter(([_, v]) => v !== undefined)
+      );
+      
+      const userRef = doc(db, 'users', user.uid);
+      await setDoc(userRef, sanitizedUpdates, { merge: true });
+      setProfile(prev => prev ? { ...prev, ...sanitizedUpdates as UserProfile } : null);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${user.uid}`);
+    }
+  };
+
+  return { user, profile, loading, login, logout, updateProfile, isLoggingIn };
 }

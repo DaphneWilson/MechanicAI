@@ -1,5 +1,5 @@
 {
-  "name": "MechanicAI",
-  "description": "The ultimate AI assistant for professional mechanics. Access repair manuals, find parts, and diagnose vehicle issues with advanced AI.",
+  "name": "AutoFix AI",
+  "description": "Your ultimate AI automotive assistant. Access repair guidance, find parts, and diagnose vehicle issues with ease.",
   "requestFramePermissions": ["camera", "microphone", "geolocation"]
 }

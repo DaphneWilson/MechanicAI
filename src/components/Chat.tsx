@@ -60,7 +60,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
             ]
           }],
           config: {
-            systemInstruction: "You are a professional mechanic. Analyze the provided media and give repair advice."
+            systemInstruction: "You are an automotive assistant. Analyze the provided media and give repair advice."
           }
         });
         response = result;
@@ -87,42 +87,67 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
   };
 
   const handleToolAction = async (type: 'search' | 'maps' | 'image' | 'video') => {
-    if (!input.trim() || isGenerating) return;
+    const userMessage = input.trim();
+    const lastMessage = messages.length > 0 ? messages[messages.length - 1].content : '';
+    const prompt = userMessage || lastMessage;
+
+    if (!prompt || isGenerating) return;
     
-    const userMessage = input;
     setInput('');
     setIsGenerating(true);
     
     try {
-      await onSendMessage('user', userMessage);
+      if (userMessage) {
+        await onSendMessage('user', userMessage);
+      }
+      
       let response;
       let metadata: any = {};
 
       switch (type) {
         case 'search':
-          response = await searchGrounding(userMessage);
+          response = await searchGrounding(prompt);
           metadata.groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
           await onSendMessage('model', response.text || 'Search results found.', metadata);
           break;
         case 'maps':
-          response = await mapsGrounding(userMessage);
+          response = await mapsGrounding(prompt);
           metadata.groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks;
           await onSendMessage('model', response.text || 'Map locations found.', metadata);
           break;
         case 'image':
-          const imageUrl = await generateRepairImage(userMessage);
+          const imageUrl = await generateRepairImage(prompt);
           metadata.imageUrl = imageUrl;
-          await onSendMessage('model', `Generated repair visualization for: "${userMessage}"`, metadata);
+          await onSendMessage('model', `Generated repair visualization for: "${prompt}"`, metadata);
           break;
         case 'video':
-          const videoUrl = await generateRepairVideo(userMessage);
+          const videoUrl = await generateRepairVideo(prompt);
           metadata.videoUrl = videoUrl;
-          await onSendMessage('model', `Generated repair video for: "${userMessage}"`, metadata);
+          await onSendMessage('model', `Generated repair video for: "${prompt}"`, metadata);
           break;
       }
     } catch (error) {
       console.error('Tool error:', error);
       await onSendMessage('model', 'Error: Failed to perform tool action.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateVideoFromContext = async (message: string) => {
+    setIsGenerating(true);
+    try {
+      // Derive a prompt from the message context
+      const prompt = `A short, clear technical repair video showing: ${message.slice(0, 300)}. 
+      The video should be professional, instructional, and focus on the automotive repair steps.`;
+      
+      const videoUrl = await generateRepairVideo(prompt);
+      if (videoUrl) {
+        await onSendMessage('model', `I've generated a video guide based on our discussion:`, { videoUrl });
+      }
+    } catch (error) {
+      console.error('Video generation error:', error);
+      await onSendMessage('model', 'Error: Failed to generate repair video guide.');
     } finally {
       setIsGenerating(false);
     }
@@ -150,15 +175,15 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-zinc-50 relative">
+    <div className="flex-1 flex flex-col h-full bg-zinc-950 relative">
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center max-w-2xl mx-auto space-y-6">
-            <div className="w-20 h-20 bg-emerald-100 rounded-3xl flex items-center justify-center shadow-inner">
-              <Sparkles size={40} className="text-emerald-600" />
+            <div className="w-20 h-20 bg-neon-green/10 rounded-3xl flex items-center justify-center shadow-inner border border-neon-green/20">
+              <Sparkles size={40} className="text-neon-green" />
             </div>
-            <h2 className="text-3xl font-bold text-zinc-900">MechanicAI Assistant</h2>
-            <p className="text-zinc-500 text-lg">
+            <h2 className="text-3xl font-bold text-zinc-100">AutoFix AI Assistant</h2>
+            <p className="text-zinc-400 text-lg">
               Knowledge of every service repair manual at your fingertips. Ask about diagnostics, parts, or repair steps.
             </p>
             <div className="grid grid-cols-2 gap-4 w-full">
@@ -171,7 +196,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
                 <button
                   key={i}
                   onClick={() => setInput(suggestion)}
-                  className="p-4 bg-white border border-zinc-200 rounded-2xl text-sm text-left hover:border-emerald-500 hover:shadow-md transition-all text-zinc-700"
+                  className="p-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-sm text-left hover:border-neon-green hover:shadow-[0_0_10px_rgba(57,255,20,0.2)] transition-all text-zinc-300"
                 >
                   {suggestion}
                 </button>
@@ -189,24 +214,34 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
           >
             <div className={`max-w-[85%] rounded-2xl p-4 ${
               msg.role === 'user' 
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/10' 
-                : 'bg-white border border-zinc-200 text-zinc-800 shadow-sm'
+                ? 'bg-neon-green text-zinc-950 shadow-lg shadow-neon-green/20' 
+                : 'bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-sm'
             }`}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider opacity-60">
-                  {msg.role === 'user' ? 'You' : 'MechanicAI'}
+                <span className={`text-xs font-bold uppercase tracking-wider ${msg.role === 'user' ? 'text-zinc-900/60' : 'text-zinc-500'}`}>
+                  {msg.role === 'user' ? 'You' : 'AutoFix AI'}
                 </span>
                 {msg.role === 'model' && (
-                  <button 
-                    onClick={() => playTTS(msg.content)}
-                    className="p-1 hover:bg-zinc-100 rounded-md transition-all text-zinc-400 hover:text-emerald-600"
-                  >
-                    <Volume2 size={14} />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button 
+                      onClick={() => handleGenerateVideoFromContext(msg.content)}
+                      disabled={isGenerating}
+                      className="p-1 hover:bg-zinc-800 rounded-md transition-all text-zinc-500 hover:text-neon-orange disabled:opacity-50"
+                      title="Generate Video Guide"
+                    >
+                      <VideoIcon size={14} />
+                    </button>
+                    <button 
+                      onClick={() => playTTS(msg.content)}
+                      className="p-1 hover:bg-zinc-800 rounded-md transition-all text-zinc-500 hover:text-neon-green"
+                    >
+                      <Volume2 size={14} />
+                    </button>
+                  </div>
                 )}
               </div>
               
-              <div className="prose prose-sm max-w-none prose-zinc">
+              <div className={`prose prose-sm max-w-none ${msg.role === 'user' ? 'prose-invert' : 'prose-invert'}`}>
                 <ReactMarkdown>{msg.content}</ReactMarkdown>
               </div>
 
@@ -233,7 +268,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
                           href={chunk.web.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs py-1 px-2 bg-zinc-100 hover:bg-emerald-50 text-emerald-700 rounded-md border border-zinc-200 transition-all flex items-center gap-1"
+                          className="text-xs py-1 px-2 bg-zinc-800 hover:bg-neon-green/10 text-neon-green rounded-md border border-zinc-700 transition-all flex items-center gap-1"
                         >
                           <Search size={10} />
                           {chunk.web.title || 'Source'}
@@ -249,13 +284,13 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-4 bg-white border-t border-zinc-200 shadow-2xl">
+      <div className="p-4 bg-zinc-950 border-t border-zinc-900 shadow-2xl">
         <div className="max-w-4xl mx-auto space-y-4">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setModelType('pro')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                modelType === 'pro' ? 'bg-emerald-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
+                modelType === 'pro' ? 'bg-neon-green text-zinc-950' : 'bg-zinc-900 text-zinc-500 hover:bg-zinc-800'
               }`}
             >
               <Sparkles size={14} />
@@ -264,37 +299,41 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
             <button
               onClick={() => setModelType('lite')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                modelType === 'lite' ? 'bg-emerald-600 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'
+                modelType === 'lite' ? 'bg-neon-green text-zinc-950' : 'bg-zinc-900 text-zinc-500 hover:bg-zinc-800'
               }`}
             >
               <Zap size={14} />
               Fast (Lite)
             </button>
-            <div className="h-4 w-px bg-zinc-200 mx-1" />
+            <div className="h-4 w-px bg-zinc-800 mx-1" />
             <button
               onClick={() => handleToolAction('search')}
-              className="p-2 text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+              disabled={(!input.trim() && messages.length === 0) || isGenerating}
+              className="p-2 text-zinc-500 hover:text-neon-blue hover:bg-neon-blue/10 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               title="Search Repair Manuals"
             >
               <Search size={18} />
             </button>
             <button
               onClick={() => handleToolAction('maps')}
-              className="p-2 text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+              disabled={(!input.trim() && messages.length === 0) || isGenerating}
+              className="p-2 text-zinc-500 hover:text-neon-green hover:bg-neon-green/10 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               title="Find Nearby Parts/Shops"
             >
               <MapPin size={18} />
             </button>
             <button
               onClick={() => handleToolAction('image')}
-              className="p-2 text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+              disabled={(!input.trim() && messages.length === 0) || isGenerating}
+              className="p-2 text-zinc-500 hover:text-neon-pink hover:bg-neon-pink/10 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               title="Generate Repair Diagram"
             >
               <ImageIcon size={18} />
             </button>
             <button
               onClick={() => handleToolAction('video')}
-              className="p-2 text-zinc-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+              disabled={(!input.trim() && messages.length === 0) || isGenerating}
+              className="p-2 text-zinc-500 hover:text-neon-orange hover:bg-neon-orange/10 rounded-lg transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               title="Generate Repair Video"
             >
               <VideoIcon size={18} />
@@ -329,8 +368,8 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
               )}
             </AnimatePresence>
 
-            <div className="flex items-center gap-3 bg-zinc-100 rounded-2xl p-2 border border-zinc-200 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
-              <label className="p-2 text-zinc-400 hover:text-emerald-600 cursor-pointer transition-all">
+            <div className="flex items-center gap-3 bg-zinc-900 rounded-2xl p-2 border border-zinc-800 focus-within:border-neon-green focus-within:ring-2 focus-within:ring-neon-green/20 transition-all">
+              <label className="p-2 text-zinc-500 hover:text-neon-green cursor-pointer transition-all">
                 <Paperclip size={20} />
                 <input type="file" className="hidden" onChange={handleFileChange} accept="image/*,video/*" />
               </label>
@@ -338,7 +377,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about a repair or diagnosis..."
-                className="flex-1 bg-transparent border-none focus:ring-0 text-zinc-800 py-2"
+                className="flex-1 bg-transparent border-none focus:ring-0 text-neon-green font-bold py-2 placeholder:text-zinc-600"
                 disabled={isGenerating}
               />
               <button
@@ -346,8 +385,8 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
                 disabled={(!input.trim() && !attachedFile) || isGenerating}
                 className={`p-3 rounded-xl transition-all ${
                   (!input.trim() && !attachedFile) || isGenerating
-                    ? 'bg-zinc-200 text-zinc-400'
-                    : 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-700'
+                    ? 'bg-zinc-800 text-zinc-600'
+                    : 'bg-neon-green text-zinc-950 shadow-lg shadow-neon-green/20 hover:bg-white'
                 }`}
               >
                 {isGenerating ? <Loader2 size={20} className="animate-spin" /> : <Send size={20} />}
